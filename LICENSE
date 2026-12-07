@@ -1,0 +1,70 @@
+DUAL LICENSING & COPYRIGHT NOTICE
+=================================
+
+1. Software Source Code (MIT License)
+-------------------------------------
+Applies strictly to the web workbench application code, build scripts, and local
+sync companion server under:
+  - workbench/src/
+  - workbench/scripts/
+  - workbench/sync_server/
+  - workbench/*.json, workbench/*.ts, workbench/index.html
+  - .github/workflows/
+
+MIT License
+
+Copyright (c) 2026 Lingfengalg
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+2. Curated Exercise Classifications, Annotations & Study Notes (CC BY-NC-SA 4.0)
+--------------------------------------------------------------------------------
+The 353 categorized exercises, quick-check answers, detailed solutions,
+prerequisite tags, and compiled JSON datasets in:
+  - workbench/data_source/reclassified_exercises.json
+  - workbench/public/data/exercises_all.json
+  - workbench/supplement_chapters/
+are derived from and arranged upon:
+  - 《大邮分类集·线性代数》（Demo 1.3.1）by R.P. aka "Aegleseeker"
+    (https://github.com/AuroraRubbish/BuptStudyRoom/tree/main/bupt-classified)
+  - 《大邮数学集》（Release 1.5.0）by fa_555 and contributors
+    (https://github.com/ArtveFlinaInBupt/bump-archive)
+
+Consistent with upstream licensing, all original curated compilations,
+classifications, annotations, supplementary explanations, and rearranged study
+materials remain licensed under:
+
+  Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+  (CC BY-NC-SA 4.0)
+  https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+You may NOT use the curated educational materials for commercial purposes, and
+any redistribution or adaptation must preserve full attribution and share under
+the same CC BY-NC-SA 4.0 terms.
+
+
+3. Third-Party Materials Disclaimer
+-----------------------------------
+Original past examination questions, textbook excerpts, diagrams, and external
+materials remain the intellectual property of their respective copyright holders
+(including Gilbert Strang / Wellesley-Cambridge Press, Beijing University of
+Posts and Telecommunications linear algebra faculty, and original exam authors).
+This repository makes no claim of copyright over third-party original problems or
+textbook materials and is maintained strictly for non-commercial study.

@@ -1,0 +1,385 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+:root {
+  /* Archival Vellum Daylight */
+  --bg-canvas: #F8F9FB;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F4F8;
+  --bg-hover: #E8EDF4;
+  --border-subtle: #E2E7EF;
+  --border-strong: #CBD4E1;
+
+  --text-primary: #111827;
+  --text-secondary: #435064;
+  --text-muted: #556377;
+
+  /* Single Calibrated Cobalt Accent (sat < 80%) */
+  --accent: #1E40AF;
+  --accent-hover: #1D358A;
+  --accent-soft: rgba(30, 64, 175, 0.08);
+
+  /* Semantic State Colors (functional state only) */
+  --success: #0D7A5F;
+  --success-soft: rgba(13, 122, 95, 0.09);
+  --danger: #B91C1C;
+  --danger-soft: rgba(185, 28, 28, 0.08);
+  --warn: #B45309;
+  --warn-soft: rgba(180, 83, 9, 0.09);
+  --synth: #6D28D9;
+
+  /* Textbook Four-Color TA Pedagogy */
+  --ta-blue-bg: #EBF3FB;
+  --ta-blue-border: #1565C0;
+  --ta-green-bg: #E8F6F3;
+  --ta-green-border: #0D7A5F;
+  --ta-red-bg: #FDEDEC;
+  --ta-red-border: #C62828;
+  --ta-purple-bg: #F4ECF7;
+  --ta-purple-border: #6A1B9A;
+  --ta-frame-bg: #F5F7FA;
+  --ta-frame-border: #475569;
+
+  /* Strict 3-Step Body Typography Scale + Exempt Display/Masthead */
+  --fs-display: clamp(1.68rem, 2.5vw, 2.15rem);
+  --fs-section: 1.125rem; /* 18px */
+  --fs-body: 1rem;        /* 16px */
+  --fs-ui: 0.875rem;      /* 14px (>= 13px floor everywhere) */
+
+  --header-h: 58px;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark {
+  /* Observatory Slate Night */
+  --bg-canvas: #0E131B;
+  --bg-surface: #151C27;
+  --bg-subtle: #1B2432;
+  --bg-hover: #232E3F;
+  --border-subtle: #253042;
+  --border-strong: #36455D;
+
+  --text-primary: #ECF1F8;
+  --text-secondary: #BAC6D8;
+  --text-muted: #8E9DB4;
+
+  --accent: #60A5FA;
+  --accent-hover: #93C5FD;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+
+  --success: #34D399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --warn: #FBBF24;
+  --warn-soft: rgba(251, 191, 36, 0.14);
+  --synth: #C084FC;
+
+  --ta-blue-bg: rgba(21, 101, 192, 0.16);
+  --ta-blue-border: #60A5FA;
+  --ta-green-bg: rgba(13, 122, 95, 0.16);
+  --ta-green-border: #34D399;
+  --ta-red-bg: rgba(198, 40, 40, 0.16);
+  --ta-red-border: #F87171;
+  --ta-purple-bg: rgba(106, 27, 154, 0.18);
+  --ta-purple-border: #C084FC;
+  --ta-frame-bg: rgba(148, 163, 184, 0.08);
+  --ta-frame-border: #64748B;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-section {
+  font-size: var(--fs-section);
+  line-height: 1.4;
+}
+
+.fs-body {
+  font-size: var(--fs-body);
+  line-height: 1.68;
+}
+
+.fs-ui {
+  font-size: var(--fs-ui);
+  line-height: 1.45;
+}
+
+.ui-transition {
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out-expo);
+}
+
+.tactile-press:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-transition,
+  .tactile-press:active,
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Monograph Reading Prose (strict <= 65ch line length & unified 16px body/list scale) */
+.la-prose {
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+  line-height: 1.78;
+  word-break: break-word;
+}
+
+.la-prose-compact {
+  font-size: var(--fs-body);
+  line-height: 1.68;
+}
+
+.la-prose h1 {
+  font-size: var(--fs-display);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  margin: 0 0 1.4rem;
+  color: var(--text-primary);
+}
+
+.la-prose h2 {
+  font-size: var(--fs-section);
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  margin: 2.25rem 0 0.85rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  scroll-margin-top: 68px;
+}
+
+.la-prose h3 {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 1.55rem 0 0.6rem;
+  color: var(--text-primary);
+  scroll-margin-top: 68px;
+}
+
+.la-prose h4 {
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  margin: 1.2rem 0 0.45rem;
+  color: var(--text-secondary);
+}
+
+.la-prose p,
+.la-prose ul,
+.la-prose ol {
+  font-size: var(--fs-body);
+  line-height: 1.78;
+  margin: 0.72rem 0;
+  max-width: 65ch;
+}
+
+.la-prose-compact p,
+.la-prose-compact ul,
+.la-prose-compact ol {
+  line-height: 1.68;
+  margin: 0.55rem 0;
+}
+
+.la-prose ul,
+.la-prose ol {
+  padding-left: 1.5rem;
+}
+
+.la-prose ul {
+  list-style-type: disc;
+}
+.la-prose ol {
+  list-style-type: decimal;
+}
+
+.la-prose li {
+  margin: 0.34rem 0;
+}
+
+.la-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.la-prose a:hover {
+  color: var(--accent-hover);
+}
+
+.la-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 1.85rem 0;
+}
+
+.la-prose blockquote {
+  margin: 1.05rem 0;
+  padding: 0.7rem 1.05rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 6px 6px 0;
+  color: var(--text-secondary);
+  max-width: 65ch;
+}
+
+.la-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: var(--fs-ui);
+  display: block;
+  overflow-x: auto;
+}
+
+.la-prose th,
+.la-prose td {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.la-prose th {
+  border-top: 1.5px solid var(--text-primary);
+  border-bottom: 1.5px solid var(--text-primary);
+  font-weight: 600;
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.la-prose img {
+  display: block;
+  max-width: min(100%, 620px);
+  height: auto;
+  margin: 1.35rem auto;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: #FFFFFF;
+  padding: 6px;
+}
+
+.la-prose code:not(pre code) {
+  background: var(--bg-subtle);
+  padding: 0.12rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+
+.la-prose pre {
+  background: var(--bg-subtle);
+  border-radius: 6px;
+  padding: 0.9rem 1.05rem;
+  overflow-x: auto;
+  font-size: var(--fs-ui);
+}
+
+.la-prose .katex-display {
+  margin: 1rem 0;
+  padding: 0.35rem 0.25rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+.la-prose .katex {
+  font-size: 1.04em;
+}
+
+/* Four-Color TA Callouts & Definition Frames */
+.ta-box {
+  border-radius: 6px;
+  padding: 14px 18px;
+  margin: 16px 0;
+  max-width: 65ch;
+}
+
+.ta-box > p:first-child {
+  margin-top: 0;
+}
+.ta-box > p:last-child {
+  margin-bottom: 0;
+}
+
+.ta-blue {
+  background-color: var(--ta-blue-bg);
+  border-left: 3.5px solid var(--ta-blue-border);
+}
+
+.ta-green {
+  background-color: var(--ta-green-bg);
+  border-left: 3.5px solid var(--ta-green-border);
+}
+
+.ta-red {
+  background-color: var(--ta-red-bg);
+  border-left: 3.5px solid var(--ta-red-border);
+}
+
+.ta-purple {
+  background-color: var(--ta-purple-bg);
+  border-left: 3.5px solid var(--ta-purple-border);
+}
+
+.ta-frame {
+  background-color: var(--ta-frame-bg);
+  border-left: 3px solid var(--ta-frame-border);
+}
+
+html.dark .ta-box span[style*="color"] {
+  filter: brightness(1.38) saturate(1.1);
+}
+
+.mermaid-slot {
+  margin: 1.35rem 0;
+  padding: 1rem;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.mermaid-slot svg {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

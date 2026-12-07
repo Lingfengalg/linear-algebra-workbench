@@ -1,0 +1,18 @@
+# Dependencies & Python caches
+**/node_modules/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Built frontend artifact (rebuilt cleanly in GitHub Actions for Pages)
+workbench/dist/
+
+# Personal user learning progress & private sync kit (contains private server/workspace refs; keep local only)
+workbench/sync_server/data/
+siyuan-sync-kit/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
