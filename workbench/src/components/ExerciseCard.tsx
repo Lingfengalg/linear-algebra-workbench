@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   ChevronRight,
@@ -28,7 +28,7 @@ interface ExerciseCardProps {
   showSectionLink?: boolean;
 }
 
-export const ExerciseCard: React.FC<ExerciseCardProps> = ({
+const ExerciseCardInner: React.FC<ExerciseCardProps> = ({
   exercise,
   attempt,
   sectionTitles,
@@ -45,6 +45,25 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   const [showReflection, setShowReflection] = useState<boolean>(
     !collapseReflection && (rec.inWrongBook || rec.status === 'wrong' || rec.status === 'uncertain')
   );
+  const [localDraft, setLocalDraft] = useState<string>(rec.draft);
+  const [localNote, setLocalNote] = useState<string>(rec.note);
+  const draftTimerRef = useRef<number | null>(null);
+  const noteTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setLocalDraft(rec.draft);
+  }, [exercise.id, rec.draft]);
+
+  useEffect(() => {
+    setLocalNote(rec.note);
+  }, [exercise.id, rec.note]);
+
+  useEffect(() => {
+    return () => {
+      if (draftTimerRef.current !== null) window.clearTimeout(draftTimerRef.current);
+      if (noteTimerRef.current !== null) window.clearTimeout(noteTimerRef.current);
+    };
+  }, []);
 
   const now = () => Date.now();
 
@@ -119,7 +138,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
       : 'text-[var(--danger)]';
 
   return (
-    <article className={`py-5 border-b border-[var(--border-subtle)] last:border-b-0 ${accentStripClass}`}>
+    <article className={`ex-card-item py-5 border-b border-[var(--border-subtle)] last:border-b-0 ${accentStripClass}`}>
       {/* Clean Typographic Metadata Header (Zero Badges, Zero Monospace) */}
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -289,14 +308,31 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           </label>
           <textarea
             id={`draft-${exercise.id}`}
-            value={rec.draft}
+            value={localDraft}
             onChange={(e) => {
               const val = e.target.value;
-              onUpdateAttempt(exercise.id, (prev) => ({
-                ...prev,
-                draft: val,
-                updatedAt: now(),
-              }));
+              setLocalDraft(val);
+              if (draftTimerRef.current !== null) window.clearTimeout(draftTimerRef.current);
+              draftTimerRef.current = window.setTimeout(() => {
+                onUpdateAttempt(exercise.id, (prev) => ({
+                  ...prev,
+                  draft: val,
+                  updatedAt: now(),
+                }));
+              }, 220);
+            }}
+            onBlur={() => {
+              if (draftTimerRef.current !== null) {
+                window.clearTimeout(draftTimerRef.current);
+                draftTimerRef.current = null;
+              }
+              if (localDraft !== rec.draft) {
+                onUpdateAttempt(exercise.id, (prev) => ({
+                  ...prev,
+                  draft: localDraft,
+                  updatedAt: now(),
+                }));
+              }
             }}
             rows={3}
             placeholder="记下关键矩阵变换、思路卡壳点或中间答案..."
@@ -409,14 +445,31 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           </div>
 
           <textarea
-            value={rec.note}
+            value={localNote}
             onChange={(e) => {
               const val = e.target.value;
-              onUpdateAttempt(exercise.id, (prev) => ({
-                ...prev,
-                note: val,
-                updatedAt: now(),
-              }));
+              setLocalNote(val);
+              if (noteTimerRef.current !== null) window.clearTimeout(noteTimerRef.current);
+              noteTimerRef.current = window.setTimeout(() => {
+                onUpdateAttempt(exercise.id, (prev) => ({
+                  ...prev,
+                  note: val,
+                  updatedAt: now(),
+                }));
+              }, 220);
+            }}
+            onBlur={() => {
+              if (noteTimerRef.current !== null) {
+                window.clearTimeout(noteTimerRef.current);
+                noteTimerRef.current = null;
+              }
+              if (localNote !== rec.note) {
+                onUpdateAttempt(exercise.id, (prev) => ({
+                  ...prev,
+                  note: localNote,
+                  updatedAt: now(),
+                }));
+              }
             }}
             rows={2}
             placeholder="写下避坑提醒（例如：求旋转曲面先固定转轴变量，再代换剩余变量平方和）..."
@@ -427,3 +480,5 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
     </article>
   );
 };
+
+export const ExerciseCard = React.memo(ExerciseCardInner);

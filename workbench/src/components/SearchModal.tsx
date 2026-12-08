@@ -27,6 +27,15 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     }
   }, [open]);
 
+  const indexedExercises = useMemo(
+    () =>
+      exercises.map((e) => ({
+        ex: e,
+        hay: `${e.id} ${e.main_l_name} ${e.ex_tags} ${e.stem_md} ${e.paper}`.toLowerCase(),
+      })),
+    [exercises]
+  );
+
   const { chapHits, exHits } = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
@@ -41,15 +50,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         c.group.toLowerCase().includes(q) ||
         c.topicNames.some((t) => t.toLowerCase().includes(q))
     );
-    const exs = exercises
-      .filter((e) =>
-        `${e.id} ${e.main_l_name} ${e.ex_tags} ${e.stem_md} ${e.paper}`
-          .toLowerCase()
-          .includes(q)
-      )
-      .slice(0, 18);
+    const exs = indexedExercises
+      .filter((item) => item.hay.includes(q))
+      .slice(0, 18)
+      .map((item) => item.ex);
     return { chapHits: chaps, exHits: exs };
-  }, [query, curriculum, exercises]);
+  }, [query, curriculum, indexedExercises]);
 
   if (!open) return null;
 

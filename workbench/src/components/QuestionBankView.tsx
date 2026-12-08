@@ -71,6 +71,17 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
       }));
   }, [groupMode, curriculum, exercises]);
 
+  const exSearchIndex = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const ex of exercises) {
+      m.set(
+        ex.id,
+        `${ex.id} ${ex.main_l_name} ${ex.ex_tags} ${ex.stem_md} ${ex.paper} ${ex.target_section} ${ex.pdf_chapter}`.toLowerCase()
+      );
+    }
+    return m;
+  }, [exercises]);
+
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return exercises.filter((ex) => {
@@ -88,13 +99,12 @@ export const QuestionBankView: React.FC<QuestionBankViewProps> = ({
       if (stateFilter === 'wrongbook' && (!rec || !rec.inWrongBook || rec.masteredAfterWrong))
         return false;
 
-      if (q) {
-        const hay = `${ex.id} ${ex.main_l_name} ${ex.ex_tags} ${ex.stem_md} ${ex.paper} ${ex.target_section} ${ex.pdf_chapter}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+      if (q && !(exSearchIndex.get(ex.id) ?? '').includes(q)) {
+        return false;
       }
       return true;
     });
-  }, [exercises, selectedBucket, groupMode, synthesisFilter, stateFilter, attempts, searchQuery]);
+  }, [exercises, exSearchIndex, selectedBucket, groupMode, synthesisFilter, stateFilter, attempts, searchQuery]);
 
   const shown = filtered.slice(0, visibleLimit);
 

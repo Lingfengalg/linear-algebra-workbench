@@ -40,6 +40,7 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [drillMode, setDrillMode] = useState<boolean>(false);
   const [drillIdx, setDrillIdx] = useState<number>(0);
+  const [visibleLimit, setVisibleLimit] = useState<number>(20);
 
   const sectionTitles = useMemo(() => {
     const m: Record<string, string> = {};
@@ -101,6 +102,11 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({
       return true;
     });
   }, [wrongItems, attempts, statusFilter, sectionFilter, reasonFilter, searchQuery]);
+
+  const shownWrongItems = useMemo(
+    () => filteredItems.slice(0, visibleLimit),
+    [filteredItems, visibleLimit]
+  );
 
   const drillItem = filteredItems[Math.min(drillIdx, Math.max(0, filteredItems.length - 1))];
 
@@ -327,7 +333,7 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({
             </div>
           ) : (
             <div>
-              {filteredItems.map((ex, idx) => (
+              {shownWrongItems.map((ex, idx) => (
                 <ExerciseCard
                   key={ex.id}
                   exercise={ex}
@@ -340,6 +346,17 @@ export const WrongBookView: React.FC<WrongBookViewProps> = ({
                   showSectionLink
                 />
               ))}
+              {shownWrongItems.length < filteredItems.length && (
+                <div className="py-5 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((n) => n + 20)}
+                    className="px-4 py-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] fs-ui text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    展开后续 20 道错题（剩余 {filteredItems.length - shownWrongItems.length} 题）
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>

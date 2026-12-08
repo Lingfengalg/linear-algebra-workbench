@@ -68,6 +68,7 @@ export function App() {
   const backupMenuRef = useRef<HTMLDivElement>(null);
   const saveTimerRef = useRef<number | null>(null);
   const skipInitialPersistRef = useRef<boolean>(true);
+  const exercisesLoadedRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (!backupMenuOpen) return;
@@ -108,18 +109,27 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // Load static curriculum + full exercise catalog + persisted user state on boot
+  const loadAllExercises = useCallback(() => {
+    if (exercisesLoadedRef.current) return;
+    exercisesLoadedRef.current = true;
+    fetch('./data/exercises_all.json')
+      .then((r) => r.json() as Promise<ExerciseItem[]>)
+      .then((exs) => setAllExercises(exs))
+      .catch(() => {
+        exercisesLoadedRef.current = false;
+      });
+  }, []);
+
+  // Load lightweight curriculum + user state immediately on boot (defer 538KB exercises_all.json)
   useEffect(() => {
     let alive = true;
     Promise.all([
       fetch('./data/curriculum.json').then((r) => r.json() as Promise<CurriculumItem[]>),
-      fetch('./data/exercises_all.json').then((r) => r.json() as Promise<ExerciseItem[]>),
       loadInitialStudyState(),
     ])
-      .then(([cur, exs, init]) => {
+      .then(([cur, init]) => {
         if (!alive) return;
         setCurriculum(cur);
-        setAllExercises(exs);
         setStudyState(init.state);
         setServerConnected(init.serverConnected);
         setStateReady(true);
@@ -141,6 +151,16 @@ export function App() {
       alive = false;
     };
   }, []);
+
+  // Load full 353-exercise catalog on demand (bank/wrongbook/overview/search) or once idle after boot
+  useEffect(() => {
+    if (view !== 'study' || searchOpen) {
+      loadAllExercises();
+      return;
+    }
+    const timer = window.setTimeout(loadAllExercises, 1800);
+    return () => window.clearTimeout(timer);
+  }, [view, searchOpen, loadAllExercises]);
 
   // Fetch active chapter bundle whenever activeChapterId changes
   useEffect(() => {
@@ -241,6 +261,27 @@ export function App() {
         chapterStatus: { ...prev.chapterStatus, [sectionId]: next },
       };
     });
+  }, []);
+
+  const handleToggleSidebar = useCallback(() => {
+    setStudyState((p) => ({
+      ...p,
+      uiPrefs: { ...p.uiPrefs, sidebarOpen: !p.uiPrefs.sidebarOpen },
+    }));
+  }, []);
+
+  const handleTogglePractice = useCallback(() => {
+    setStudyState((p) => ({
+      ...p,
+      uiPrefs: { ...p.uiPrefs, practiceOpen: !p.uiPrefs.practiceOpen },
+    }));
+  }, []);
+
+  const handleResizePractice = useCallback((w: number) => {
+    setStudyState((p) => ({
+      ...p,
+      uiPrefs: { ...p.uiPrefs, practiceWidth: w },
+    }));
   }, []);
 
   const activeWrongCount = useMemo(() => {
@@ -492,24 +533,9 @@ export function App() {
             sidebarOpen={studyState.uiPrefs.sidebarOpen}
             practiceOpen={studyState.uiPrefs.practiceOpen}
             practiceWidth={studyState.uiPrefs.practiceWidth}
-            onToggleSidebar={() =>
-              setStudyState((p) => ({
-                ...p,
-                uiPrefs: { ...p.uiPrefs, sidebarOpen: !p.uiPrefs.sidebarOpen },
-              }))
-            }
-            onTogglePractice={() =>
-              setStudyState((p) => ({
-                ...p,
-                uiPrefs: { ...p.uiPrefs, practiceOpen: !p.uiPrefs.practiceOpen },
-              }))
-            }
-            onResizePractice={(w) =>
-              setStudyState((p) => ({
-                ...p,
-                uiPrefs: { ...p.uiPrefs, practiceWidth: w },
-              }))
-            }
+            onToggleSidebar={handleToggleSidebar}
+            onTogglePractice={handleTogglePractice}
+            onResizePractice={handleResizePractice}
             onSelectChapter={navigateChapter}
             onToggleChapterDone={toggleChapterDone}
             onUpdateAttempt={updateAttempt}

@@ -21,7 +21,7 @@ import {
 } from '../types';
 import { renderInlineMathHtml } from '../lib/markdown';
 import { ExerciseCard } from './ExerciseCard';
-import { MathMarkdown } from './MathMarkdown';
+import { MathMarkdown, MathMarkdownHandle } from './MathMarkdown';
 
 interface StudyWorkspaceProps {
   curriculum: CurriculumItem[];
@@ -66,19 +66,33 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
   onUpdateAttempt,
 }) => {
   const readerScrollRef = useRef<HTMLDivElement>(null);
+  const practiceScrollRef = useRef<HTMLDivElement>(null);
+  const practiceSentinelRef = useRef<HTMLDivElement>(null);
+  const practiceAsideRef = useRef<HTMLElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const markdownRef = useRef<MathMarkdownHandle>(null);
   const draggingRef = useRef<boolean>(false);
+  const liveWidthRef = useRef<number>(practiceWidth);
+  const lastScrolledRef = useRef<boolean>(false);
   const [practiceTab, setPracticeTab] = useState<PracticeTab>('all');
   const [mobileTab, setMobileTab] = useState<MobileTab>('read');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [tocOpen, setTocOpen] = useState<boolean>(true);
   const [unlocksExpanded, setUnlocksExpanded] = useState<boolean>(false);
-  const [readerScrolled, setReaderScrolled] = useState<boolean>(false);
+  const [visibleExLimit, setVisibleExLimit] = useState<number>(14);
 
   const sectionTitles = useMemo(() => {
     const m: Record<string, string> = {};
     for (const c of curriculum) m[c.id] = c.title;
     return m;
   }, [curriculum]);
+
+  const renderedToc = useMemo(() => {
+    return (bundle?.toc ?? []).map((item) => ({
+      ...item,
+      html: renderInlineMathHtml(item.text),
+    }));
+  }, [bundle?.toc]);
 
   const groupedCurriculum = useMemo(() => {
     const groups: { name: string; items: CurriculumItem[] }[] = [];
@@ -97,26 +111,50 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
     setPracticeTab('all');
     setMobileTab('read');
     setUnlocksExpanded(false);
-    setReaderScrolled(false);
+    setVisibleExLimit(14);
+    lastScrolledRef.current = false;
+    if (toolbarRef.current) {
+      toolbarRef.current.classList.remove('border-[var(--border-subtle)]');
+      toolbarRef.current.classList.add('border-transparent');
+    }
     readerScrollRef.current?.scrollTo({ top: 0 });
+    practiceScrollRef.current?.scrollTo({ top: 0 });
   }, [activeChapterId]);
 
   useEffect(() => {
+    setVisibleExLimit(14);
+  }, [practiceTab]);
+
+  useEffect(() => {
+    liveWidthRef.current = practiceWidth;
+  }, [practiceWidth]);
+
+  useEffect(() => {
+    let rafId: number | null = null;
     const handleMove = (e: MouseEvent) => {
       if (!draggingRef.current) return;
       const w = Math.max(360, Math.min(680, window.innerWidth - e.clientX));
-      onResizePractice(w);
+      liveWidthRef.current = w;
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          practiceAsideRef.current?.style.setProperty('--practice-w', `${liveWidthRef.current}px`);
+        });
+      }
     };
     const handleUp = () => {
+      if (!draggingRef.current) return;
       draggingRef.current = false;
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
+      onResizePractice(liveWidthRef.current);
     };
     window.addEventListener('mousemove', handleMove);
     window.addEventListener('mouseup', handleUp);
     return () => {
       window.removeEventListener('mousemove', handleMove);
       window.removeEventListener('mouseup', handleUp);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
   }, [onResizePractice]);
 
@@ -156,10 +194,29 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
     setMobileDrawerOpen(false);
     setMobileTab('read');
     window.requestAnimationFrame(() => {
-      const el = document.getElementById(`heading-sec-${tocIdx}`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      markdownRef.current?.scrollToHeading(tocIdx);
     });
   };
+
+  const shownExercises = useMemo(() => {
+    return filteredExercises.slice(0, visibleExLimit);
+  }, [filteredExercises, visibleExLimit]);
+
+  useEffect(() => {
+    const sentinel = practiceSentinelRef.current;
+    const root = practiceScrollRef.current;
+    if (!sentinel || visibleExLimit >= filteredExercises.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleExLimit((n) => n + 14);
+        }
+      },
+      { root, rootMargin: '400px 0px', threshold: 0 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visibleExLimit, filteredExercises.length, activeChapterId, practiceTab, practiceOpen, mobileTab]);
 
   const prevInfo = bundle?.prevId ? curriculum.find((c) => c.id === bundle.prevId) : null;
   const nextInfo = bundle?.nextId ? curriculum.find((c) => c.id === bundle.nextId) : null;
@@ -186,7 +243,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
           </button>
           {tocOpen && (
             <div className="max-h-52 overflow-y-auto px-2.5 pb-2.5 space-y-0.5">
-              {bundle.toc.map((item, idx) => (
+              {renderedToc.map((item, idx) => (
                 <button
                   key={`${item.text}-${idx}`}
                   type="button"
@@ -195,7 +252,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                     item.level === 3 ? 'pl-5 text-[var(--text-muted)]' : 'font-medium'
                   }`}
                   title={item.text}
-                  dangerouslySetInnerHTML={{ __html: renderInlineMathHtml(item.text) }}
+                  dangerouslySetInnerHTML={{ __html: item.html }}
                 />
               ))}
             </div>
@@ -311,12 +368,12 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
       </div>
 
       {/* Hairline-Separated Exercise Ledger */}
-      <div className="flex-1 overflow-y-auto px-5">
+      <div ref={practiceScrollRef} className="flex-1 overflow-y-auto px-5">
         {loading ? (
           <div className="py-12 text-center fs-ui text-[var(--text-muted)]">正在加载随堂真题...</div>
         ) : filteredExercises.length > 0 ? (
           <div>
-            {filteredExercises.map((ex, i) => (
+            {shownExercises.map((ex, i) => (
               <ExerciseCard
                 key={ex.id}
                 exercise={ex}
@@ -328,6 +385,17 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
                 onJumpSection={onSelectChapter}
               />
             ))}
+            {shownExercises.length < filteredExercises.length && (
+              <div ref={practiceSentinelRef} className="py-5 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleExLimit((n) => n + 14)}
+                  className="px-4 py-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] fs-ui text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  展开更多随堂真题（剩余 {filteredExercises.length - shownExercises.length} 题）
+                </button>
+              </div>
+            )}
           </div>
         ) : exerciseStats.total > 0 ? (
           <div className="py-10 text-center fs-ui text-[var(--text-secondary)]">
@@ -439,18 +507,25 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
         {/* Center Editorial Reading Desk */}
         <main
           ref={readerScrollRef}
-          onScroll={(e) => setReaderScrolled((e.currentTarget as HTMLDivElement).scrollTop > 10)}
+          onScroll={(e) => {
+            const scrolled = (e.currentTarget as HTMLDivElement).scrollTop > 10;
+            if (scrolled !== lastScrolledRef.current) {
+              lastScrolledRef.current = scrolled;
+              const bar = toolbarRef.current;
+              if (bar) {
+                bar.classList.toggle('border-[var(--border-subtle)]', scrolled);
+                bar.classList.toggle('border-transparent', !scrolled);
+              }
+            }
+          }}
           className={`flex-1 min-w-0 h-full overflow-y-auto bg-[var(--bg-canvas)] ${
             mobileTab === 'practice' ? 'hidden lg:block' : 'block'
           }`}
         >
-          {/* Quiet Utility Bar — Borderless at y=0, separates on scroll; ZERO eyebrow kickers above H1 */}
+          {/* Quiet Utility Bar — Zero backdrop-blur & zero React re-render on scroll */}
           <div
-            className={`sticky top-0 z-20 px-4 sm:px-8 py-2 flex items-center justify-between gap-3 ui-transition ${
-              readerScrolled
-                ? 'bg-[var(--bg-canvas)]/95 backdrop-blur border-b border-[var(--border-subtle)]'
-                : 'bg-[var(--bg-canvas)] border-b border-transparent'
-            }`}
+            ref={toolbarRef}
+            className="sticky top-0 z-20 px-4 sm:px-8 py-2 flex items-center justify-between gap-3 bg-[var(--bg-canvas)] border-b border-transparent ui-transition"
           >
             <div className="flex items-center gap-2.5">
               <button
@@ -507,8 +582,10 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
             ) : bundle ? (
               <>
                 <MathMarkdown
+                  ref={markdownRef}
                   markdown={bundle.markdown}
                   theme={theme}
+                  scrollContainerRef={readerScrollRef}
                   onNavigateChapter={onSelectChapter}
                 />
 
@@ -630,6 +707,7 @@ export const StudyWorkspace: React.FC<StudyWorkspaceProps> = ({
 
         {/* Single Unified Practice Drawer */}
         <aside
+          ref={practiceAsideRef}
           style={{ '--practice-w': `${practiceWidth}px` } as React.CSSProperties}
           className={`${mobileTab === 'practice' ? 'block w-full' : 'hidden'} ${
             practiceOpen ? 'lg:block lg:w-[var(--practice-w)]' : 'lg:hidden'

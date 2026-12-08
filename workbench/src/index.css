@@ -364,8 +364,32 @@ html, body {
   border-left: 3px solid var(--ta-frame-border);
 }
 
-html.dark .ta-box span[style*="color"] {
-  filter: brightness(1.38) saturate(1.1);
+html.dark .ta-blue span[style*="color"] {
+  color: #93C5FD !important;
+}
+html.dark .ta-green span[style*="color"] {
+  color: #6EE7B7 !important;
+}
+html.dark .ta-red span[style*="color"] {
+  color: #FCA5A5 !important;
+}
+html.dark .ta-purple span[style*="color"] {
+  color: #D8B4FE !important;
+}
+html.dark .ta-frame span[style*="color"] {
+  color: #CBD5E1 !important;
+}
+
+.md-chunk {
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 640px;
+}
+
+.ex-card-item {
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 260px;
 }
 
 .mermaid-slot {
